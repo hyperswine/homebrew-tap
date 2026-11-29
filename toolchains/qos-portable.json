@@ -81,6 +81,22 @@
         "homebrew:glfw"
       ],
       "yanked": false
+    },
+    {
+      "component": "qos-portable",
+      "version": "0.6.2",
+      "platform": "macos-arm64",
+      "url": "https://github.com/hyperswine/qos/releases/download/desktop-v0.6.2/qos-portable-0.6.2-macos-arm64.tar.gz",
+      "sha256": "82876558f38113084dd8751150e8a6cce23226de05d8f9cb3d5b121556c8d2b2",
+      "size": 22983925,
+      "minimumOS": "27.2",
+      "requires": [
+        "xcode-clt",
+        "homebrew:libgit2",
+        "homebrew:libarchive",
+        "homebrew:glfw"
+      ],
+      "yanked": false
     }
   ]
 }
