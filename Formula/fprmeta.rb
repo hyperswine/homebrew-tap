@@ -3,9 +3,9 @@
 class Fprmeta < Formula
   desc "FP-RISC toolchain manager: installs versions in ~/.fpr and launches fpr and sol"
   homepage "https://github.com/hyperswine/fprisc"
-  url "https://github.com/hyperswine/fprisc/releases/download/fprmeta-v0.2.1/fprmeta-0.2.1-macos-arm64.tar.gz"
-  version "0.2.1"
-  sha256 "17bd859decb4446e019e4563f74ec246011a4e487eeb8c99f68c091ded0379ea"
+  url "https://github.com/hyperswine/fprisc/releases/download/fprmeta-v0.3.0/fprmeta-0.3.0-macos-arm64.tar.gz"
+  version "0.3.0"
+  sha256 "00f02fc5fdc082bbd078ae9091c779f578ce10717b554d7a975d39be35541f0b"
   license "MIT"
 
   depends_on arch: :arm64
@@ -33,7 +33,7 @@ class Fprmeta < Formula
       or the default. `fprmeta available` lists the published versions.
       Native builds need the Xcode Command Line Tools:
         xcode-select --install
-      Manager 0.2.1 requires macOS 14.0 or later.
+      Manager 0.3.0 requires macOS 14.0 or later.
       Downloaded versions have their own macOS requirements.
       Published indexes are signature-verified; project pins never auto-install.
       Toolchains, projects and Sol state stay when this formula is removed.
@@ -42,7 +42,7 @@ class Fprmeta < Formula
 
   test do
     ENV["FPRMETA_HOME"] = testpath/"fpr"
-    assert_match "fprmeta 0.2.1", shell_output("#{bin}/fprmeta --version")
+    assert_match "fprmeta 0.3.0", shell_output("#{bin}/fprmeta --version")
     assert_match "no fprisc versions installed", shell_output("#{bin}/fprmeta list")
     index = testpath/"index.json"
     index.write <<~JSON
