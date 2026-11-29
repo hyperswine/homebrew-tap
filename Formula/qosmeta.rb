@@ -4,9 +4,9 @@
 class Qosmeta < Formula
   desc "QOS Portable SDK manager: installs SDKs in ~/.qos and launches qos"
   homepage "https://github.com/hyperswine/qos"
-  url "https://github.com/hyperswine/fprisc/releases/download/fprmeta-v0.2.1/fprmeta-0.2.1-macos-arm64.tar.gz"
-  version "0.2.1"
-  sha256 "17bd859decb4446e019e4563f74ec246011a4e487eeb8c99f68c091ded0379ea"
+  url "https://github.com/hyperswine/fprisc/releases/download/fprmeta-v0.3.0/fprmeta-0.3.0-macos-arm64.tar.gz"
+  version "0.3.0"
+  sha256 "00f02fc5fdc082bbd078ae9091c779f578ce10717b554d7a975d39be35541f0b"
   license "MIT"
 
   depends_on arch: :arm64
@@ -32,7 +32,7 @@ class Qosmeta < Formula
       Each SDK carries its own compiler and ld.lld; building needs Clang from
       the Xcode Command Line Tools:
         xcode-select --install
-      Manager 0.2.1 requires macOS 14.0 or later.
+      Manager 0.3.0 requires macOS 14.0 or later.
       Downloaded versions have their own macOS requirements.
       Published indexes are signature-verified; project pins never auto-install.
       SDKs, projects and QOS disks stay when this formula is removed.
@@ -41,7 +41,7 @@ class Qosmeta < Formula
 
   test do
     ENV["QOSMETA_HOME"] = testpath/"qos"
-    assert_match "qosmeta 0.2.1", shell_output("#{bin}/qosmeta --version")
+    assert_match "qosmeta 0.3.0", shell_output("#{bin}/qosmeta --version")
     assert_match "no qos-portable versions installed", shell_output("#{bin}/qosmeta list")
     index = testpath/"index.json"
     index.write <<~JSON
