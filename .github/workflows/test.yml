@@ -73,10 +73,7 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
-          # infera and coscad Linux x86-64 archives need glibc 2.43, which
-          # ubuntu-24.04 does not provide; they also have no Linux ARM64
-          # archive. formula-supported.py skips them here. fprmeta and
-          # qosmeta are tested on both Linux architectures.
+          # Test each formula whose release matches the runner architecture and glibc.
           set -euo pipefail
           tested=0
           skipped=0

@@ -17,10 +17,16 @@ class Coscad < Formula
   on_linux do
     depends_on "gmp"
 
-    depends_on arch: :x86_64
-    # linux_glibc 2.43
-    url "https://github.com/hyperswine/coscad/releases/download/v1.6.0.0/coscad-linux-x86_64.tar.gz"
-    sha256 "f71215784dcd142ad799dc632ad5661b08ece85458314362c00c805b029febe9"
+    on_intel do
+      # linux_glibc 2.43
+      url "https://github.com/hyperswine/coscad/releases/download/v1.6.0.0/coscad-linux-x86_64.tar.gz"
+      sha256 "f71215784dcd142ad799dc632ad5661b08ece85458314362c00c805b029febe9"
+    end
+    on_arm do
+      # linux_glibc 2.38
+      url "https://github.com/hyperswine/coscad/releases/download/v1.6.0.0/coscad-linux-arm64.tar.gz"
+      sha256 "8a9da574ffe4677195118171fde44731bbb75fb51a7d16e95115f6f4709e61a4"
+    end
   end
 
   def install
@@ -36,6 +42,7 @@ class Coscad < Formula
       The pinned native geometry kernel is included.
       Examples: #{opt_pkgshare}/examples    Manual: man coscad
       Linux x86-64 requires glibc 2.43 or later.
+      Linux ARM64 requires glibc 2.38 or later.
     EOS
   end
 
