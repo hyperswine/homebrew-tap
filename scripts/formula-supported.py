@@ -213,7 +213,7 @@ def parse_formula_file(path: str) -> dict:
 
     urls: set[tuple[str, Optional[str]]] = set()
     top_level_url = False
-    linux_glibc: Optional[str] = None
+    linux_glibc: dict[Optional[str], str] = {}
     macos: Optional[str] = None
     archs: list[str] = []
     macos_by_os: dict[str, Optional[str]] = {"macos": None, "linux": None}
@@ -222,7 +222,7 @@ def parse_formula_file(path: str) -> dict:
     for os_ctx, arch_ctx, code, raw in iter_scoped_lines(text):
         m = LINUX_GLIBC_RE.search(raw)
         if m:
-            linux_glibc = m.group(1)
+            linux_glibc[arch_ctx] = m.group(1)
         if not code:
             continue
         if URL_RE.match(code):
@@ -437,7 +437,7 @@ def evaluate(
                 2,
                 f"SKIP {name}: requires arch {allowed}; runner is {runner_arch}",
             )
-        need = info["linux_glibc"]
+        need = info["linux_glibc"].get(runner_arch, info["linux_glibc"].get(None))
         if need:
             have = runner_glibc if runner_glibc is not None else detect_glibc(None)
             if have is not None and not version_at_least(have, need):

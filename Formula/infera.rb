@@ -15,13 +15,12 @@ class Infera < Formula
   end
 
   on_linux do
-    # linux_glibc 2.43
     depends_on "gmp"
 
-    on_intel do
-      url "https://github.com/hyperswine/NeoProlog/releases/download/v2.6.0/infera-linux-x86_64.tar.gz"
-      sha256 "06ad82a7042a0660b4aef3bd0faacb8f44306410453d1900b58f1a9906ab06cf"
-    end
+    depends_on arch: :x86_64
+    # linux_glibc 2.43
+    url "https://github.com/hyperswine/NeoProlog/releases/download/v2.6.0/infera-linux-x86_64.tar.gz"
+    sha256 "06ad82a7042a0660b4aef3bd0faacb8f44306410453d1900b58f1a9906ab06cf"
   end
 
   def install
@@ -35,8 +34,7 @@ class Infera < Formula
     <<~EOS
       Copy #{opt_pkgshare} into a writable project to use the examples and
       their module map together. No source checkout, GHC or Cabal is needed.
-      The Linux x86-64 archive needs glibc 2.43 or later. There is no
-      Linux ARM64 archive yet.
+      Linux x86-64 requires glibc 2.43 or later.
     EOS
   end
 
@@ -49,7 +47,7 @@ class Infera < Formula
       > greet X?
       > double 21 Y?
     PROLOG
-    assert_equal [], JSON.parse(shell_output("#{bin}/infera check --json hello.nprolog"))
+    assert_empty JSON.parse(shell_output("#{bin}/infera check --json hello.nprolog")).fetch("diagnostics")
     output = pipe_output("#{bin}/infera hello.nprolog", ":q\n")
     assert_match "X = world", output
     assert_match "Y = 42", output

@@ -85,10 +85,7 @@ leave `fpr.home` and `fpr.compilerPath` empty to use automatic selection.
   Copy that directory into a writable project before experimenting with module
   registration or REPL history. Existing project configurations stay unchanged.
 - CoScad examples: `$(brew --prefix)/share/coscad/examples`; manual: `man coscad`.
-  The native geometry kernel is included. OpenSCAD/BOSL2 remain optional for the
-  OpenSCAD backend and planner/site images. The full `coscad doctor` checks that
-  optional toolchain as well. Homebrew's current OpenSCAD distribution is
-  `brew install --cask openscad@snapshot`.
+  CoScad 1.6.0.0 includes the native geometry kernel used for STL exports.
 - Build metadata and license notices are installed with each package's docs.
 
 No service is started and no user project data is stored in the Homebrew Cellar.
@@ -105,7 +102,9 @@ python3 scripts/update-release.py coscad v1.6.0.0
 The updater uses the authenticated `gh` CLI to download every published
 macOS ARM64, Linux x86-64 and Linux ARM64 archive (and checksum). It
 independently hashes each archive, validates its version, platform, source
-revision and (on macOS) runtime-library metadata, and writes the formula.
+revision and macOS runtime-library metadata. For Linux it reads the imported
+glibc symbol versions with `objdump -T` to determine the minimum for each
+architecture.
 It never executes the downloaded binary. Commit the result and open a PR;
 CI installs and tests the binary packages on macOS ARM64, and the managers
 on Linux x86-64 and Linux ARM64.

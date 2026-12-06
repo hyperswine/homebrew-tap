@@ -67,8 +67,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Set up Homebrew
         uses: Homebrew/actions/setup-homebrew@b4c226ae32acab42c7c2c0745ad224a1e9958022 # 2026.11.30.1
-      - name: Install this tap snapshot
-        run: brew tap hyperswine/tap "$GITHUB_WORKSPACE"
+      - name: Verify the installed tap matches this checkout
+        run: test "$(git -C "$(brew --repository hyperswine/tap)" rev-parse HEAD)" = "$(git rev-parse HEAD)"
       - name: Install and test release binaries
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"

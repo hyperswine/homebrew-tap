@@ -177,6 +177,24 @@ class VersionAndArchTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
                 self.assertEqual(result.stdout, "")
 
+    def test_glibc_requirement_follows_selected_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            formula = Path(tmp) / "sample.rb"
+            formula.write_text("""  on_linux do
+    on_intel do
+      # linux_glibc 2.43
+      url "intel.tar.gz"
+    end
+    on_arm do
+      # linux_glibc 2.36
+      url "arm.tar.gz"
+    end
+  end
+""")
+            for arch, expected in [("x86_64", 2), ("arm64", 0)]:
+                result = run_check(formula, None, arch, os_name="linux", glibc="2.39")
+                self.assertEqual(expected, result.returncode, result.stderr + result.stdout)
+
     def test_infera_linux_x86_64_skips_old_glibc(self):
         result = run_check(
             FORMULA / "infera.rb", None, "x86_64", os_name="linux", glibc="2.41"
@@ -197,7 +215,7 @@ class VersionAndArchTests(unittest.TestCase):
             with self.subTest(name=name):
                 result = run_check(FORMULA / name, None, "arm64", os_name="linux")
                 self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertIn("no linux arm64 archive", result.stdout)
+                self.assertIn("requires arch x86_64", result.stdout)
 
     def test_infera_skips_macos_x86_64_even_with_linux_block(self):
         result = run_check(FORMULA / "infera.rb", "15.0", "x86_64")

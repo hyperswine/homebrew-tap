@@ -15,13 +15,12 @@ class Coscad < Formula
   end
 
   on_linux do
-    # linux_glibc 2.43
     depends_on "gmp"
 
-    on_intel do
-      url "https://github.com/hyperswine/coscad/releases/download/v1.6.0.0/coscad-linux-x86_64.tar.gz"
-      sha256 "f71215784dcd142ad799dc632ad5661b08ece85458314362c00c805b029febe9"
-    end
+    depends_on arch: :x86_64
+    # linux_glibc 2.43
+    url "https://github.com/hyperswine/coscad/releases/download/v1.6.0.0/coscad-linux-x86_64.tar.gz"
+    sha256 "f71215784dcd142ad799dc632ad5661b08ece85458314362c00c805b029febe9"
   end
 
   def install
@@ -34,19 +33,16 @@ class Coscad < Formula
 
   def caveats
     <<~EOS
-      The pinned native geometry kernel is included. OpenSCAD and BOSL2 are
-      optional for the OpenSCAD backend and planner/site images.
-      The full `coscad doctor` checks those optional tools as well.
+      The pinned native geometry kernel is included.
       Examples: #{opt_pkgshare}/examples    Manual: man coscad
-      The Linux x86-64 archive needs glibc 2.43 or later. There is no
-      Linux ARM64 archive yet.
+      Linux x86-64 requires glibc 2.43 or later.
     EOS
   end
 
   test do
     assert_match "coscad #{version}", shell_output("#{bin}/coscad --version")
     capabilities = JSON.parse(shell_output("#{bin}/coscad capabilities --json"))
-    assert_equal "native-experimental", capabilities.fetch("default_backend")
+    assert_equal "native", capabilities.fetch("default_backend")
     (testpath/"box.coscad").write "main = box 2 3 4\n"
     system bin/"coscad", "box.coscad"
     assert_match "cuboid", (testpath/"box.scad").read

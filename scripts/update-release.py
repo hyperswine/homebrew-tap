@@ -36,20 +36,25 @@ def macos_block(name, version, url, digest):
 
 
 def linux_block(assets):
-    # assets: list of (arch_symbol, url, digest) where arch_symbol is :intel or :arm
     if not assets:
         return ''
     lines = [
         '  on_linux do',
-        '    # linux_glibc 2.43',
         '    depends_on "gmp"',
         '',
     ]
-    for symbol, url, digest in assets:
-        lines.append(f'    on_{symbol} do')
-        lines.append(f'      url "{url}"')
-        lines.append(f'      sha256 "{digest}"')
-        lines.append('    end')
+    for symbol, url, digest, glibc in assets:
+        indent = '    '
+        if len(assets) == 1:
+            arch = 'x86_64' if symbol == 'intel' else 'arm64'
+            lines.append(f'    depends_on arch: :{arch}')
+        else:
+            lines.append(f'    on_{symbol} do')
+            indent += '  '
+        lines.extend([f'{indent}# linux_glibc {glibc}', f'{indent}url "{url}"',
+                      f'{indent}sha256 "{digest}"'])
+        if len(assets) > 1:
+            lines.append('    end')
     lines.append('  end')
     lines.append('')
     return '\n'.join(lines)
@@ -81,8 +86,7 @@ def formula(name, version, macos_url, macos_digest, linux_assets):
     <<~EOS
       Copy #{opt_pkgshare} into a writable project to use the examples and
       their module map together. No source checkout, GHC or Cabal is needed.
-      The Linux x86-64 archive needs glibc 2.43 or later. There is no
-      Linux ARM64 archive yet.
+      LINUX_REQUIREMENTS
     EOS
   end
 
@@ -95,7 +99,7 @@ def formula(name, version, macos_url, macos_digest, linux_assets):
       > greet X?
       > double 21 Y?
     PROLOG
-    assert_equal [], JSON.parse(shell_output("#{bin}/infera check --json hello.nprolog"))
+    assert_empty JSON.parse(shell_output("#{bin}/infera check --json hello.nprolog")).fetch("diagnostics")
     output = pipe_output("#{bin}/infera hello.nprolog", ":q\\n")
     assert_match "X = world", output
     assert_match "Y = 42", output
@@ -116,19 +120,16 @@ end
 
   def caveats
     <<~EOS
-      The pinned native geometry kernel is included. OpenSCAD and BOSL2 are
-      optional for the OpenSCAD backend and planner/site images.
-      The full `coscad doctor` checks those optional tools as well.
+      The pinned native geometry kernel is included.
       Examples: #{opt_pkgshare}/examples    Manual: man coscad
-      The Linux x86-64 archive needs glibc 2.43 or later. There is no
-      Linux ARM64 archive yet.
+      LINUX_REQUIREMENTS
     EOS
   end
 
   test do
     assert_match "coscad #{version}", shell_output("#{bin}/coscad --version")
     capabilities = JSON.parse(shell_output("#{bin}/coscad capabilities --json"))
-    assert_equal "native-experimental", capabilities.fetch("default_backend")
+    assert_equal "native", capabilities.fetch("default_backend")
     (testpath/"box.coscad").write "main = box 2 3 4\\n"
     system bin/"coscad", "box.coscad"
     assert_match "cuboid", (testpath/"box.scad").read
@@ -138,7 +139,11 @@ end
   end
 end
 '''
-    return header + mid + rest
+    arch_names = {'arm': 'ARM64', 'intel': 'x86-64'}
+    requirements = [f'Linux {arch_names[symbol]} requires glibc {glibc} or later.'
+                    for symbol, _, _, glibc in linux_assets]
+    return header + mid.rstrip() + '\n\n' + rest.replace('      LINUX_REQUIREMENTS\n',
+                                       ''.join(f'      {line}\n' for line in requirements))
 
 
 def verify_archive(archive: Path, name: str, version: str, filename: str,
@@ -146,9 +151,20 @@ def verify_archive(archive: Path, name: str, version: str, filename: str,
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     if sidecar_digest and sidecar_digest != digest:
         raise SystemExit(f'Published archive checksum does not match for {filename}')
+    glibc = None
     with tarfile.open(archive) as tar:
         member = tar.getmember(f'{filename[:-len(".tar.gz")]}/release.json')
         meta = json.load(tar.extractfile(member))
+        if system == 'linux':
+            binary = tar.getmember(f'{filename[:-len(".tar.gz")]}/{name}')
+            with tempfile.NamedTemporaryFile() as exe:
+                exe.write(tar.extractfile(binary).read())
+                exe.flush()
+                symbols = run('objdump', '-T', exe.name)
+            versions = re.findall(r'\*UND\*[^\n]*?\bGLIBC_([0-9]+(?:\.[0-9]+)+)', symbols)
+            if not versions:
+                raise SystemExit(f'Cannot determine glibc requirements for {filename}')
+            glibc = max(versions, key=lambda v: tuple(map(int, v.split('.'))))
     expected = {'name': name, 'version': version, 'system': system, 'arch': arch}
     if any(meta.get(key) != value for key, value in expected.items()):
         raise SystemExit(f'Unexpected release metadata for {filename}: {meta}')
@@ -161,7 +177,7 @@ def verify_archive(archive: Path, name: str, version: str, filename: str,
     revision = run('gh', 'api', f'repos/{repo}/commits/{tag}', '--jq', '.sha').strip()
     if meta.get('revision') != revision:
         raise SystemExit(f'Archive source revision does not match the release tag for {filename}')
-    return digest
+    return digest, glibc
 
 
 def main():
@@ -204,22 +220,19 @@ def main():
                 sidecar_digest = checksum[0]
                 if checksum != [sidecar_digest, filename] and checksum != [sidecar_digest]:
                     raise SystemExit(f'Published archive checksum does not match for {filename}')
-            digest = verify_archive(
+            digest, glibc = verify_archive(
                 archive, name, version, filename, sidecar_digest, system, arch, args.tag, repo,
             )
             url = f'https://github.com/{repo}/releases/download/{args.tag}/{filename}'
-            found[(system, arch)] = (url, digest)
+            found[(system, arch)] = (url, digest, glibc)
 
     if ('macos', 'arm64') not in found:
         raise SystemExit('macOS ARM64 archive failed verification')
-    macos_url, macos_digest = found[('macos', 'arm64')]
+    macos_url, macos_digest, _ = found[('macos', 'arm64')]
     linux_assets = []
-    if ('linux', 'x86_64') in found:
-        url, digest = found[('linux', 'x86_64')]
-        linux_assets.append(('intel', url, digest))
-    if ('linux', 'arm64') in found:
-        url, digest = found[('linux', 'arm64')]
-        linux_assets.append(('arm', url, digest))
+    for arch, symbol in [('x86_64', 'intel'), ('arm64', 'arm')]:
+        if ('linux', arch) in found:
+            linux_assets.append((symbol, *found[('linux', arch)]))
     target = ROOT / 'Formula' / f'{name}.rb'
     target.write_text(formula(name, version, macos_url, macos_digest, linux_assets))
     plats = ', '.join(
