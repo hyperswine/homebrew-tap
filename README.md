@@ -1,7 +1,7 @@
 # Hyperswine Homebrew tap
 
 Install tested release binaries on Apple Silicon (macOS 15 or newer) or
-Linux x86-64:
+Linux ARM64 or x86-64:
 
 ```sh
 brew install hyperswine/tap/infera hyperswine/tap/coscad
@@ -14,10 +14,9 @@ release. Homebrew verifies the archive checksum and installs the binary,
 examples and documentation. They do not build from source, install GHC/Cabal,
 or require a development checkout.
 
-`infera` and `coscad` currently ship macOS ARM64 and Linux x86-64 archives.
-The Linux archives need glibc 2.43 or later; they will not run on Ubuntu
-24.04, Debian 13, or older. There is no Linux ARM64 archive for either
-tool yet.
+Both tools ship Linux ARM64 binaries that run on Ubuntu 24.04. The minimum
+glibc versions are 2.34 for Infera and 2.38 for CoScad. On Linux x86-64,
+both release binaries require glibc 2.43 or later.
 
 Use `brew upgrade hyperswine/tap/infera hyperswine/tap/coscad` for updates.
 
@@ -106,8 +105,9 @@ revision and macOS runtime-library metadata. For Linux it reads the imported
 glibc symbol versions with `objdump -T` to determine the minimum for each
 architecture.
 It never executes the downloaded binary. Commit the result and open a PR;
-CI installs and tests the binary packages on macOS ARM64, and the managers
-on Linux x86-64 and Linux ARM64.
+CI installs and tests the binary packages on macOS ARM64, and Linux ARM64.
+On Ubuntu 24.04 x86-64 it tests the managers and skips the two archives
+that require a newer glibc.
 
 The upstream release must provide `release.json` in the archive and a sibling
 `.tar.gz.sha256` asset for the macOS ARM64 build. Linux archives are included

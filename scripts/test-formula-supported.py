@@ -210,12 +210,19 @@ class VersionAndArchTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertEqual(result.stdout, "")
 
-    def test_infera_and_coscad_skip_linux_arm64(self):
-        for name in ("infera.rb", "coscad.rb"):
+    def test_intel_only_linux_formula_skips_arm64(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            formula = Path(tmp) / "intel-only.rb"
+            formula.write_text('  on_linux do\n    depends_on arch: :x86_64\n    url "intel.tar.gz"\n  end\n')
+            result = run_check(formula, None, "arm64", os_name="linux", glibc="2.39")
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn("requires arch x86_64", result.stdout)
+
+    def test_release_archives_support_ubuntu_24_arm64(self):
+        for name in ("coscad.rb", "infera.rb"):
             with self.subTest(name=name):
-                result = run_check(FORMULA / name, None, "arm64", os_name="linux")
-                self.assertEqual(result.returncode, 2, result.stderr)
-                self.assertIn("requires arch x86_64", result.stdout)
+                result = run_check(FORMULA / name, None, "arm64", os_name="linux", glibc="2.39")
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
     def test_infera_skips_macos_x86_64_even_with_linux_block(self):
         result = run_check(FORMULA / "infera.rb", "15.0", "x86_64")

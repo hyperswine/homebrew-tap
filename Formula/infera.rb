@@ -17,10 +17,16 @@ class Infera < Formula
   on_linux do
     depends_on "gmp"
 
-    depends_on arch: :x86_64
-    # linux_glibc 2.43
-    url "https://github.com/hyperswine/NeoProlog/releases/download/v2.6.0/infera-linux-x86_64.tar.gz"
-    sha256 "06ad82a7042a0660b4aef3bd0faacb8f44306410453d1900b58f1a9906ab06cf"
+    on_intel do
+      # linux_glibc 2.43
+      url "https://github.com/hyperswine/NeoProlog/releases/download/v2.6.0/infera-linux-x86_64.tar.gz"
+      sha256 "06ad82a7042a0660b4aef3bd0faacb8f44306410453d1900b58f1a9906ab06cf"
+    end
+    on_arm do
+      # linux_glibc 2.34
+      url "https://github.com/hyperswine/NeoProlog/releases/download/v2.6.0/infera-linux-arm64.tar.gz"
+      sha256 "78905b221cd7b2acb488fc89fbe7e992c19128be0f908594790c29bf262d1161"
+    end
   end
 
   def install
@@ -35,6 +41,7 @@ class Infera < Formula
       Copy #{opt_pkgshare} into a writable project to use the examples and
       their module map together. No source checkout, GHC or Cabal is needed.
       Linux x86-64 requires glibc 2.43 or later.
+      Linux ARM64 requires glibc 2.34 or later.
     EOS
   end
 
