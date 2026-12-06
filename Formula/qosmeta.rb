@@ -4,36 +4,57 @@
 class Qosmeta < Formula
   desc "QOS Portable SDK manager: installs SDKs in ~/.qos and launches qos"
   homepage "https://github.com/hyperswine/qos"
-  url "https://github.com/hyperswine/fprisc/releases/download/fprmeta-v0.3.0/fprmeta-0.3.0-macos-arm64.tar.gz"
   version "0.3.0"
-  sha256 "00f02fc5fdc082bbd078ae9091c779f578ce10717b554d7a975d39be35541f0b"
   license "MIT"
 
-  depends_on arch: :arm64
-  depends_on macos: :sonoma
   # SDK 0.3.0's private compiler loads libgit2 and libarchive, and its GL
   # host loads glfw, from Homebrew.
   depends_on "glfw"
   depends_on "libarchive"
   depends_on "libgit2"
 
+  on_macos do
+    depends_on arch: :arm64
+    depends_on macos: :sonoma
+
+    url "https://github.com/hyperswine/fprisc/releases/download/fprmeta-v0.3.0/fprmeta-0.3.0-macos-arm64.tar.gz"
+    sha256 "00f02fc5fdc082bbd078ae9091c779f578ce10717b554d7a975d39be35541f0b"
+  end
+
+  on_linux do
+    on_intel do
+      url "https://github.com/hyperswine/fprisc/releases/download/fprmeta-v0.3.0/fprmeta-0.3.0-linux-x86_64.tar.gz"
+      sha256 "3d2b6930607d36bf2106edecf9eedec9de42494f5b61b0011af101bb96a747ca"
+    end
+    on_arm do
+      url "https://github.com/hyperswine/fprisc/releases/download/fprmeta-v0.3.0/fprmeta-0.3.0-linux-arm64.tar.gz"
+      sha256 "9020bc46a1371bbb049a58ff25d22358a60dc6f1b66221cd6d5641772474a66d"
+    end
+  end
+
   def install
-    odie "This manager binary requires macOS 14.0 or later" if MacOS.version < MacOSVersion.new("14.0")
+    odie "This manager binary requires macOS 14.0 or later" if OS.mac? && MacOS.version < MacOSVersion.new("14.0")
     libexec.install "bin/fprmeta"
     %w[qosmeta qos].each { |name| bin.install_symlink libexec/"fprmeta" => name }
   end
 
   def caveats
+    clang = if OS.mac?
+      "Each SDK carries its own compiler and ld.lld; building needs Clang from\n" \
+        "      the Xcode Command Line Tools:\n        xcode-select --install"
+    else
+      "Published QOS Portable SDK indexes currently list macOS ARM64 archives\n" \
+        "      only, so `qosmeta install` has nothing to offer on Linux until a\n" \
+        "      Linux SDK is published and signed into the index."
+    end
     <<~EOS
       qosmeta installs QOS Portable SDKs in ~/.qos (QOSMETA_HOME overrides it).
       Install the newest one, which becomes the default:
         qosmeta install
       `qos` runs the SDK pinned by qos.toml ([sdk] version), or the default.
-      Each SDK carries its own compiler and ld.lld; building needs Clang from
-      the Xcode Command Line Tools:
-        xcode-select --install
-      Manager 0.3.0 requires macOS 14.0 or later.
-      Downloaded versions have their own macOS requirements.
+      #{clang}
+      Manager 0.3.0 requires macOS 14.0 or later on Mac.
+      Downloaded versions have their own OS requirements.
       Published indexes are signature-verified; project pins never auto-install.
       SDKs, projects and QOS disks stay when this formula is removed.
     EOS
