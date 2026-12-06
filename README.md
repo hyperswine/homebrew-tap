@@ -42,9 +42,10 @@ managers. The versions on offer are listed in `toolchains/fprisc.json` and
 `fprmeta available` and `qosmeta available` show them.
 
 The FP-RISC index already lists macOS ARM64, Linux x86-64 and Linux ARM64
-archives for 0.16.0 and later. The QOS Portable index currently lists macOS
-ARM64 only, so `qosmeta install` has nothing to offer on Linux until a Linux
-SDK is published and signed into the index. The signed macOS index includes SDK versions 0.6.3 through 0.6.5.
+archives for 0.16.0 and later. QOS Portable 0.6.5 is available for both macOS ARM64 and
+Linux ARM64. On Debian 13 ARM64, install Clang, lld, GLFW, ALSA, OpenGL/EGL,
+libgit2 1.9 and libarchive before running `qosmeta install 0.6.5`. The
+manager selects the signed archive for your host automatically.
 
 The old `fprisc` and `qos-portable` formulas are renamed to `fprmeta` and
 `qosmeta` (`formula_renames.json`). After the move, run `fprmeta install
