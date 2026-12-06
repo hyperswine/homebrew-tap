@@ -1,13 +1,28 @@
 class Coscad < Formula
   desc "CAD language with native geometry, assemblies and stress analysis"
   homepage "https://github.com/hyperswine/coscad"
-  url "https://github.com/hyperswine/coscad/releases/download/v1.4.0.0/coscad-macos-arm64.tar.gz"
-  version "1.4.0.0"
-  sha256 "dc21f44798ed72b62603750e281ace0f911c5429990db78b312ad9f569327b7d"
+  version "1.6.0.0"
   license "GPL-3.0-only"
 
-  depends_on arch: :arm64
-  depends_on macos: :sequoia
+  uses_from_macos "zlib"
+
+  on_macos do
+    depends_on arch: :arm64
+    depends_on macos: :sequoia
+
+    url "https://github.com/hyperswine/coscad/releases/download/v1.6.0.0/coscad-macos-arm64.tar.gz"
+    sha256 "83dbfa44ec3d40aa6f198d1ed32b214e31b415b0e73c891c6276e58bfe702302"
+  end
+
+  on_linux do
+    # linux_glibc 2.43
+    depends_on "gmp"
+
+    on_intel do
+      url "https://github.com/hyperswine/coscad/releases/download/v1.6.0.0/coscad-linux-x86_64.tar.gz"
+      sha256 "f71215784dcd142ad799dc632ad5661b08ece85458314362c00c805b029febe9"
+    end
+  end
 
   def install
     bin.install "coscad"
@@ -23,6 +38,8 @@ class Coscad < Formula
       optional for the OpenSCAD backend and planner/site images.
       The full `coscad doctor` checks those optional tools as well.
       Examples: #{opt_pkgshare}/examples    Manual: man coscad
+      The Linux x86-64 archive needs glibc 2.43 or later. There is no
+      Linux ARM64 archive yet.
     EOS
   end
 

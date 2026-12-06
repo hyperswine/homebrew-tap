@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Decide whether a Homebrew formula can be installed on this runner.
 
-Used by .github/workflows/test.yml so CI on an older macOS image skips
-formulas whose declared macOS or architecture requirements the runner
-cannot satisfy, instead of failing at `brew install`. Formulas the
-runner can install (infera, coscad on macos-15) are still tested.
+Used by .github/workflows/test.yml so CI skips formulas whose declared OS,
+architecture, macOS, or Linux glibc requirements the runner cannot satisfy,
+instead of failing at `brew install`.
 
 Prefers `brew info --json=v2` when Homebrew can load the formula, because
-that is the same requirement brew itself enforces. Falls back to parsing
-`depends_on macos:` and `depends_on arch:` in the formula file so the
-check can be run and tested without Homebrew (for example on Linux).
+that is the same requirement brew itself enforces for macOS and arch.
+Falls back to parsing the formula file so the check can be run and tested
+without Homebrew. Platform `url` blocks and `# linux_glibc` comments are
+always read from the formula file, because brew info does not describe
+them.
 
 Exit codes:
   0  formula is supported on this runner
@@ -89,6 +90,8 @@ def normalize_arch(arch: str) -> str:
         "amd64": "x86_64",
         "x86_64": "x86_64",
         "x64": "x86_64",
+        "intel": "x86_64",
+        "arm": "arm64",
     }
     key = arch.strip().lower()
     if key not in aliases:
@@ -108,13 +111,8 @@ def macos_label(version: str) -> str:
     # marketing name for the major version.
     major = version.split(".")[0]
     for candidate in (version, major):
-        name = MACOS_NAMES.get(candidate)
-        if name:
-            if candidate == version or version == f"{candidate}.0":
-                return f"macOS {version} ({name})"
-            # A tighter floor such as 27.2 is still Golden Gate.
-            if parse_version(version)[:1] == parse_version(candidate):
-                return f"macOS {version} ({name})"
+        if candidate in MACOS_NAMES:
+            return f"macOS {version} ({MACOS_NAMES[candidate]})"
     return f"macOS {version}"
 
 
@@ -140,47 +138,135 @@ MACOS_VERSION_RE = re.compile(
 ARCH_SINGLE_RE = re.compile(r'^depends_on\s+arch:\s*:([A-Za-z0-9_]+)$')
 ARCH_LIST_RE = re.compile(r'^depends_on\s+arch:\s*\[([^\]]+)\]$')
 ARCH_ITEM_RE = re.compile(r':([A-Za-z0-9_]+)|["\']([A-Za-z0-9_]+)["\']')
+PLATFORM_DO_RE = re.compile(r'^(on_macos|on_linux|on_arm|on_intel)\s+do$')
+URL_RE = re.compile(r'^url\s+')
+LINUX_GLIBC_RE = re.compile(r'linux_glibc:?\s*([0-9]+(?:\.[0-9]+)*)')
 
 
-def requirements_from_formula_file(path: str) -> tuple[Optional[str], list[str]]:
-    """Return (minimum macOS version or None, allowed archs; empty means any)."""
-    try:
-        text = open(path, encoding="utf-8").read()
-    except OSError as exc:
-        raise CheckError(f"cannot read {path}: {exc}") from exc
+def _raise_macos_or_arch(line: str, macos: Optional[str], archs: list[str]) -> tuple[Optional[str], list[str], bool]:
+    m = MACOS_SYMBOL_RE.match(line) or MACOS_SYMBOL_STR_RE.match(line)
+    if m:
+        ver = macos_symbol_version(m.group(1))
+        macos = ver if macos is None else (macos if version_at_least(macos, ver) else ver)
+        return macos, archs, True
+    m = MACOS_VERSION_RE.match(line)
+    if m:
+        ver = m.group(1)
+        macos = ver if macos is None else (macos if version_at_least(macos, ver) else ver)
+        return macos, archs, True
+    m = ARCH_SINGLE_RE.match(line)
+    if m:
+        archs.append(normalize_arch(m.group(1)))
+        return macos, archs, True
+    m = ARCH_LIST_RE.match(line)
+    if m:
+        found = [normalize_arch(a or b) for a, b in ARCH_ITEM_RE.findall(m.group(1))]
+        if not found:
+            raise CheckError(f"could not parse arch list: {line}")
+        archs.extend(found)
+        return macos, archs, True
+    return macos, archs, False
 
-    macos: Optional[str] = None
-    archs: list[str] = []
-    for line in _uncommented_lines(text):
-        m = MACOS_SYMBOL_RE.match(line) or MACOS_SYMBOL_STR_RE.match(line)
-        if m:
-            ver = macos_symbol_version(m.group(1))
-            macos = ver if macos is None else (macos if version_at_least(macos, ver) else ver)
-            continue
-        m = MACOS_VERSION_RE.match(line)
-        if m:
-            ver = m.group(1)
-            macos = ver if macos is None else (macos if version_at_least(macos, ver) else ver)
-            continue
-        m = ARCH_SINGLE_RE.match(line)
-        if m:
-            archs.append(normalize_arch(m.group(1)))
-            continue
-        m = ARCH_LIST_RE.match(line)
-        if m:
-            found = [normalize_arch(a or b) for a, b in ARCH_ITEM_RE.findall(m.group(1))]
-            if not found:
-                raise CheckError(f"could not parse arch list in {path}: {line}")
-            archs.extend(found)
-            continue
-    # de-duplicate archs, keep order
+
+def _unique(archs: list[str]) -> list[str]:
     seen = set()
     unique_archs = []
     for arch in archs:
         if arch not in seen:
             seen.add(arch)
             unique_archs.append(arch)
-    return macos, unique_archs
+    return unique_archs
+
+
+def iter_scoped_lines(text: str):
+    """Yield (os_ctx, arch_ctx, code, raw_line) using indentation of on_* do blocks."""
+    stack: list[tuple[int, str, str]] = []
+    for raw in text.splitlines():
+        if not raw.strip():
+            continue
+        indent = len(raw) - len(raw.lstrip())
+        while stack and indent <= stack[-1][0]:
+            stack.pop()
+        code = raw.strip().split("#", 1)[0].strip()
+        m = PLATFORM_DO_RE.match(code)
+        if m:
+            key = m.group(1)
+            if key in ("on_macos", "on_linux"):
+                stack.append((indent, "os", "macos" if key == "on_macos" else "linux"))
+            else:
+                stack.append((indent, "arch", "arm64" if key == "on_arm" else "x86_64"))
+            os_ctx = next((v for _, k, v in reversed(stack) if k == "os"), None)
+            arch_ctx = next((v for _, k, v in reversed(stack) if k == "arch"), None)
+            yield os_ctx, arch_ctx, code, raw
+            continue
+        os_ctx = next((v for _, k, v in reversed(stack) if k == "os"), None)
+        arch_ctx = next((v for _, k, v in reversed(stack) if k == "arch"), None)
+        yield os_ctx, arch_ctx, code, raw
+
+
+def parse_formula_file(path: str) -> dict:
+    """Read urls, glibc, and scoped depends_on from a formula file."""
+    try:
+        text = open(path, encoding="utf-8").read()
+    except OSError as exc:
+        raise CheckError(f"cannot read {path}: {exc}") from exc
+
+    urls: set[tuple[str, Optional[str]]] = set()
+    top_level_url = False
+    linux_glibc: Optional[str] = None
+    macos: Optional[str] = None
+    archs: list[str] = []
+    macos_by_os: dict[str, Optional[str]] = {"macos": None, "linux": None}
+    archs_by_os: dict[str, list[str]] = {"macos": [], "linux": []}
+
+    for os_ctx, arch_ctx, code, raw in iter_scoped_lines(text):
+        m = LINUX_GLIBC_RE.search(raw)
+        if m:
+            linux_glibc = m.group(1)
+        if not code:
+            continue
+        if URL_RE.match(code):
+            if os_ctx is None:
+                top_level_url = True
+            else:
+                urls.add((os_ctx, arch_ctx))
+            continue
+        target_macos = macos if os_ctx is None else macos_by_os[os_ctx]
+        target_archs = archs if os_ctx is None else archs_by_os[os_ctx]
+        new_macos, new_archs, matched = _raise_macos_or_arch(code, target_macos, target_archs)
+        if not matched:
+            continue
+        if os_ctx is None:
+            macos, archs = new_macos, new_archs
+        else:
+            macos_by_os[os_ctx] = new_macos
+            archs_by_os[os_ctx] = new_archs
+
+    return {
+        "macos": macos,
+        "archs": _unique(archs),
+        "macos_by_os": macos_by_os,
+        "archs_by_os": {k: _unique(v) for k, v in archs_by_os.items()},
+        "urls": urls,
+        "top_level_url": top_level_url,
+        "linux_glibc": linux_glibc,
+    }
+
+
+def requirements_from_formula_file(path: str) -> tuple[Optional[str], list[str]]:
+    """Return (minimum macOS version or None, allowed archs; empty means any).
+
+    Combines top-level and macOS-scoped requirements so existing macOS CI
+    checks keep working when depends_on lives inside `on_macos do`.
+    """
+    info = parse_formula_file(path)
+    macos = info["macos"]
+    scoped = info["macos_by_os"]["macos"]
+    if scoped is not None:
+        macos = scoped if macos is None else (macos if version_at_least(macos, scoped) else scoped)
+    archs = list(info["archs"])
+    archs.extend(info["archs_by_os"]["macos"])
+    return macos, _unique(archs)
 
 
 def requirements_from_brew(path: str) -> tuple[Optional[str], list[str]]:
@@ -214,13 +300,7 @@ def requirements_from_brew(path: str) -> tuple[Optional[str], list[str]]:
                 macos = ver if macos is None else (macos if version_at_least(macos, ver) else ver)
             elif name == "arch" and version:
                 archs.append(normalize_arch(str(version)))
-    seen = set()
-    unique_archs = []
-    for arch in archs:
-        if arch not in seen:
-            seen.add(arch)
-            unique_archs.append(arch)
-    return macos, unique_archs
+    return macos, _unique(archs)
 
 
 def load_requirements(path: str, source: str) -> tuple[Optional[str], list[str], str]:
@@ -229,23 +309,53 @@ def load_requirements(path: str, source: str) -> tuple[Optional[str], list[str],
     if source == "file":
         macos, archs = requirements_from_formula_file(path)
         return macos, archs, "file"
-    if source == "brew":
-        macos, archs = requirements_from_brew(path)
-        return macos, archs, "brew"
-    if shutil.which("brew"):
+    if source == "brew" or shutil.which("brew"):
         try:
             macos, archs = requirements_from_brew(path)
             return macos, archs, "brew"
-        except CheckError as exc:
-            # Homebrew may be present but unusable on Linux; fall back.
-            print(f"warning: {exc}; falling back to parsing {path}", file=sys.stderr)
+        except CheckError:
+            if source == "brew":
+                raise
     macos, archs = requirements_from_formula_file(path)
     return macos, archs, "file"
 
 
+def platform_has_archive(info: dict, runner_os: str, runner_arch: str) -> bool:
+    if info["top_level_url"] and not info["urls"]:
+        return True
+    if info["top_level_url"] and info["urls"]:
+        # Source url plus optional on_* blocks still installs everywhere
+        # the on_* blocks do not restrict a binary.
+        if (runner_os, runner_arch) in info["urls"] or (runner_os, None) in info["urls"]:
+            return True
+        if runner_os not in {os_name for os_name, _ in info["urls"]}:
+            return True
+        return False
+    if not info["urls"]:
+        # No url at all: treat as unrestricted (tests use stub formulas).
+        return True
+    return (runner_os, runner_arch) in info["urls"] or (runner_os, None) in info["urls"]
+
+
+def detect_os(override: Optional[str]) -> str:
+    if override:
+        key = override.strip().lower()
+        if key in {"macos", "darwin"}:
+            return "macos"
+        if key == "linux":
+            return "linux"
+        raise CheckError(f"unknown OS {override!r}; use macos or linux")
+    proc = subprocess.run(["uname", "-s"], check=True, capture_output=True, text=True)
+    sysname = proc.stdout.strip().lower()
+    if sysname == "darwin":
+        return "macos"
+    if sysname == "linux":
+        return "linux"
+    raise CheckError(f"unsupported kernel {proc.stdout.strip()!r}; pass --os macos or --os linux")
+
+
 def detect_macos(override: Optional[str]) -> str:
     if override:
-        # Validate early.
         parse_version(override)
         return override
     try:
@@ -274,16 +384,72 @@ def detect_arch(override: Optional[str]) -> str:
     return normalize_arch(proc.stdout.strip())
 
 
+def detect_glibc(override: Optional[str]) -> Optional[str]:
+    if override:
+        parse_version(override)
+        return override
+    try:
+        proc = subprocess.run(
+            ["ldd", "--version"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    except OSError:
+        return None
+    text = (proc.stdout or "") + "\n" + (proc.stderr or "")
+    match = re.search(r"GLIBC\s+([0-9]+(?:\.[0-9]+)+)", text, re.I)
+    if match:
+        return match.group(1)
+    first = next((line.strip() for line in text.splitlines() if line.strip()), "")
+    match = re.search(r"([0-9]+(?:\.[0-9]+)+)\s*$", first)
+    if match:
+        return match.group(1)
+    return None
+
+
 def evaluate(
     path: str,
+    runner_os: str,
     runner_macos: str,
     runner_arch: str,
     source: str,
+    runner_glibc: Optional[str] = None,
 ) -> tuple[int, str]:
     if not os.path.isfile(path):
         raise CheckError(f"formula not found: {path}")
-    macos, archs, _used = load_requirements(path, source)
+    info = parse_formula_file(path)
     name = formula_name(path)
+
+    if not platform_has_archive(info, runner_os, runner_arch):
+        return (
+            2,
+            f"SKIP {name}: no {runner_os} {runner_arch} archive in the formula",
+        )
+
+    if runner_os == "linux":
+        archs = list(info["archs"])
+        archs.extend(info["archs_by_os"]["linux"])
+        archs = _unique(archs)
+        if archs and runner_arch not in archs:
+            allowed = ", ".join(archs)
+            return (
+                2,
+                f"SKIP {name}: requires arch {allowed}; runner is {runner_arch}",
+            )
+        need = info["linux_glibc"]
+        if need:
+            have = runner_glibc if runner_glibc is not None else detect_glibc(None)
+            if have is not None and not version_at_least(have, need):
+                return (
+                    2,
+                    f"SKIP {name}: requires glibc {need} or later; runner is {have}",
+                )
+        return 0, ""
+
+    macos, archs, _used = load_requirements(path, source)
+    # File-scoped macOS depends_on apply even when brew info is used, if
+    # brew flattened them already they will match.
     if archs and runner_arch not in archs:
         allowed = ", ".join(archs)
         return (
@@ -304,12 +470,21 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("formula", help="path to a formula .rb file")
     parser.add_argument(
+        "--os",
+        dest="os_name",
+        help="runner OS: macos or linux (default: uname -s)",
+    )
+    parser.add_argument(
         "--macos",
         help="runner macOS product version (default: sw_vers -productVersion)",
     )
     parser.add_argument(
         "--arch",
         help="runner architecture (default: uname -m; aarch64 is treated as arm64)",
+    )
+    parser.add_argument(
+        "--glibc",
+        help="runner glibc version on Linux (default: ldd --version)",
     )
     parser.add_argument(
         "--source",
@@ -324,9 +499,23 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
-        runner_macos = detect_macos(args.macos)
+        runner_os = detect_os(args.os_name)
         runner_arch = detect_arch(args.arch)
-        status, message = evaluate(args.formula, runner_macos, runner_arch, args.source)
+        if runner_os == "macos":
+            runner_macos = detect_macos(args.macos)
+        else:
+            runner_macos = args.macos or ""
+        runner_glibc = detect_glibc(args.glibc) if args.glibc else None
+        if runner_os == "linux" and runner_glibc is None and args.glibc:
+            runner_glibc = args.glibc
+        status, message = evaluate(
+            args.formula,
+            runner_os,
+            runner_macos,
+            runner_arch,
+            args.source,
+            runner_glibc,
+        )
     except CheckError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

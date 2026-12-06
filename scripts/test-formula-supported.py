@@ -15,38 +15,35 @@ SCRIPT = Path(__file__).resolve().parent / "formula-supported.py"
 FORMULA = ROOT / "Formula"
 
 
-def run_check(formula: Path, macos: str, arch: str, source: str = "file", extra: list[str] | None = None):
-    cmd = [
-        sys.executable,
-        str(SCRIPT),
-        "--source",
-        source,
-        "--macos",
-        macos,
-        "--arch",
-        arch,
-        str(formula),
-    ]
+def run_check(
+    formula: Path,
+    macos: str | None,
+    arch: str,
+    source: str = "file",
+    extra: list[str] | None = None,
+    os_name: str = "macos",
+    glibc: str | None = None,
+):
+    cmd = [sys.executable, str(SCRIPT), "--source", source, "--os", os_name, "--arch", arch]
+    if macos:
+        cmd.extend(["--macos", macos])
+    if glibc:
+        cmd.extend(["--glibc", glibc])
     if extra:
-        cmd[1:1] = extra
+        cmd.extend(extra)
+    cmd.append(str(formula))
     return subprocess.run(cmd, check=False, capture_output=True, text=True)
 
 
 class VersionAndArchTests(unittest.TestCase):
     def test_real_formulas_on_macos_15_arm64(self):
-        # This is the current CI runner. infera and coscad must still be tested;
-        # fprmeta and qosmeta require Golden Gate (macOS 27).
+        # macos-15 CI runner: every current formula supports Apple Silicon
+        # on macOS 15 (managers need Sonoma / 14).
         cases = {
             "infera.rb": (0, ""),
             "coscad.rb": (0, ""),
-            "fprmeta.rb": (
-                2,
-                "SKIP fprmeta: requires macOS 27 (Golden Gate) or later; runner is 15.0",
-            ),
-            "qosmeta.rb": (
-                2,
-                "SKIP qosmeta: requires macOS 27 (Golden Gate) or later; runner is 15.0",
-            ),
+            "fprmeta.rb": (0, ""),
+            "qosmeta.rb": (0, ""),
         }
         for name, (status, stdout) in cases.items():
             with self.subTest(name=name):
@@ -76,18 +73,18 @@ class VersionAndArchTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "")
 
-    def test_golden_gate_accepted_on_27(self):
-        for version in ("27", "27.0", "27.2"):
+    def test_managers_accepted_on_sonoma_and_later(self):
+        for version in ("14", "14.0", "15.0", "26.2", "27.2"):
             with self.subTest(version=version):
                 result = run_check(FORMULA / "fprmeta.rb", version, "arm64")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, "")
 
-    def test_golden_gate_skipped_on_tahoe(self):
-        result = run_check(FORMULA / "qosmeta.rb", "26.2", "arm64")
+    def test_managers_skipped_before_sonoma(self):
+        result = run_check(FORMULA / "qosmeta.rb", "13.6", "arm64")
         self.assertEqual(result.returncode, 2, result.stderr)
-        self.assertIn("requires macOS 27 (Golden Gate) or later", result.stdout)
-        self.assertIn("runner is 26.2", result.stdout)
+        self.assertIn("requires macOS 14 (Sonoma) or later", result.stdout)
+        self.assertIn("runner is 13.6", result.stdout)
 
     def test_missing_formula_is_an_error(self):
         result = run_check(FORMULA / "no-such.rb", "15.0", "arm64")
@@ -164,6 +161,52 @@ class VersionAndArchTests(unittest.TestCase):
             self.assertEqual(run_check(path, "10.15", "x86_64").returncode, 0)
             self.assertEqual(run_check(path, "10.14.6", "x86_64").returncode, 2)
             self.assertEqual(run_check(path, "11.0", "x86_64").returncode, 0)
+
+
+    def test_linux_x86_64_managers_are_supported(self):
+        for name in ("fprmeta.rb", "qosmeta.rb"):
+            with self.subTest(name=name):
+                result = run_check(FORMULA / name, None, "x86_64", os_name="linux")
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                self.assertEqual(result.stdout, "")
+
+    def test_linux_arm64_managers_are_supported(self):
+        for name in ("fprmeta.rb", "qosmeta.rb"):
+            with self.subTest(name=name):
+                result = run_check(FORMULA / name, None, "arm64", os_name="linux")
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                self.assertEqual(result.stdout, "")
+
+    def test_infera_linux_x86_64_skips_old_glibc(self):
+        result = run_check(
+            FORMULA / "infera.rb", None, "x86_64", os_name="linux", glibc="2.41"
+        )
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("requires glibc 2.43 or later", result.stdout)
+        self.assertIn("runner is 2.41", result.stdout)
+
+    def test_infera_linux_x86_64_ok_on_glibc_2_43(self):
+        result = run_check(
+            FORMULA / "infera.rb", None, "x86_64", os_name="linux", glibc="2.43"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertEqual(result.stdout, "")
+
+    def test_infera_and_coscad_skip_linux_arm64(self):
+        for name in ("infera.rb", "coscad.rb"):
+            with self.subTest(name=name):
+                result = run_check(FORMULA / name, None, "arm64", os_name="linux")
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("no linux arm64 archive", result.stdout)
+
+    def test_infera_skips_macos_x86_64_even_with_linux_block(self):
+        result = run_check(FORMULA / "infera.rb", "15.0", "x86_64")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertTrue(
+            "requires arch arm64" in result.stdout
+            or "no macos x86_64 archive" in result.stdout,
+            result.stdout,
+        )
 
     def test_usage_without_formula_is_an_error(self):
         result = subprocess.run(

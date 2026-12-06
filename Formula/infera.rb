@@ -1,13 +1,28 @@
 class Infera < Formula
   desc "Prolog-inspired logic language with sorts, tabling and CLP(Z)"
   homepage "https://github.com/hyperswine/NeoProlog"
-  url "https://github.com/hyperswine/NeoProlog/releases/download/v2.5.0/infera-macos-arm64.tar.gz"
-  version "2.5.0"
-  sha256 "04caeb7fc34b2a28a081f49d401cfdc77eb217710583439127ef90dd026997f2"
+  version "2.6.0"
   license "GPL-3.0-only"
 
-  depends_on arch: :arm64
-  depends_on macos: :sequoia
+  uses_from_macos "ncurses"
+
+  on_macos do
+    depends_on arch: :arm64
+    depends_on macos: :sequoia
+
+    url "https://github.com/hyperswine/NeoProlog/releases/download/v2.6.0/infera-macos-arm64.tar.gz"
+    sha256 "45137f1951eed7243d95adf0bee34442d7c0357596f6710083e8d79c1c3cb1f5"
+  end
+
+  on_linux do
+    # linux_glibc 2.43
+    depends_on "gmp"
+
+    on_intel do
+      url "https://github.com/hyperswine/NeoProlog/releases/download/v2.6.0/infera-linux-x86_64.tar.gz"
+      sha256 "06ad82a7042a0660b4aef3bd0faacb8f44306410453d1900b58f1a9906ab06cf"
+    end
+  end
 
   def install
     bin.install "infera"
@@ -20,6 +35,8 @@ class Infera < Formula
     <<~EOS
       Copy #{opt_pkgshare} into a writable project to use the examples and
       their module map together. No source checkout, GHC or Cabal is needed.
+      The Linux x86-64 archive needs glibc 2.43 or later. There is no
+      Linux ARM64 archive yet.
     EOS
   end
 
