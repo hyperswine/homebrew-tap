@@ -44,9 +44,7 @@ managers. The versions on offer are listed in `toolchains/fprisc.json` and
 The FP-RISC index already lists macOS ARM64, Linux x86-64 and Linux ARM64
 archives for 0.16.0 and later. The QOS Portable index currently lists macOS
 ARM64 only, so `qosmeta install` has nothing to offer on Linux until a Linux
-SDK is published and signed into the index. The signed QOS index also lags
-the GitHub releases: 0.6.3, 0.6.4 and 0.6.5 are published but not yet in
-`toolchains/qos-portable.json`.
+SDK is published and signed into the index. The signed macOS index includes SDK versions 0.6.3 through 0.6.5.
 
 The old `fprisc` and `qos-portable` formulas are renamed to `fprmeta` and
 `qosmeta` (`formula_renames.json`). After the move, run `fprmeta install
