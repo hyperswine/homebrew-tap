@@ -207,6 +207,41 @@
       "minimumOS": "2.36",
       "requires": [],
       "yanked": false
+    },
+    {
+      "component": "fprisc",
+      "version": "0.20.0",
+      "platform": "macos-arm64",
+      "url": "https://github.com/hyperswine/fprisc/releases/download/v0.20.0/fprisc-0.20.0-macos-arm64.tar.gz",
+      "sha256": "11b8a290cbebec3e28acf64bc1b4378b2b7680f98e771bd484d95117a5831015",
+      "size": 24652313,
+      "minimumOS": "27.2",
+      "requires": [
+        "xcode-clt"
+      ],
+      "yanked": false
+    },
+    {
+      "component": "fprisc",
+      "version": "0.20.0",
+      "platform": "linux-x86_64",
+      "url": "https://github.com/hyperswine/fprisc/releases/download/v0.20.0/fprisc-0.20.0-linux-x86_64.tar.gz",
+      "sha256": "99500534c08d1c0f34eb6b8a21a39003aba473face6ea9cb12265508c7e2ce89",
+      "size": 35011964,
+      "minimumOS": "2.36",
+      "requires": [],
+      "yanked": false
+    },
+    {
+      "component": "fprisc",
+      "version": "0.20.0",
+      "platform": "linux-arm64",
+      "url": "https://github.com/hyperswine/fprisc/releases/download/v0.20.0/fprisc-0.20.0-linux-arm64.tar.gz",
+      "sha256": "6a001de316d439fea6bce9b4c2c680012bc4eea5e9fa5ab2ac295e0b970ea071",
+      "size": 42335354,
+      "minimumOS": "2.36",
+      "requires": [],
+      "yanked": false
     }
   ]
 }
