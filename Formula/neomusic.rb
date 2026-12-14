@@ -4,13 +4,6 @@ class Neomusic < Formula
   version "1.0.0.0"
   license "MIT"
 
-  # TODO(release): v1.0.0.0 is not published yet. After the release workflow
-  # publishes it, replace every TODO sha256 with the value in the matching
-  # .tar.gz.sha256 release asset, and each "linux_glibc TODO" with the
-  # minimum glibc from objdump -T (as scripts/update-release.py does for
-  # coscad). They are placeholders, not checksums, so this formula cannot
-  # install until then.
-
   # Every audio format except WAV goes through ffmpeg (.mp3, .flac, .ogg,
   # .opus, .m4a), as do LUFS in 'analyze' and preparing the acoustic and rock
   # libraries in 'samples fetch'. Without it, 'render' is limited to WAV.
@@ -21,7 +14,7 @@ class Neomusic < Formula
     depends_on macos: :sequoia
 
     url "https://github.com/hyperswine/neomusic/releases/download/v1.0.0.0/neomusic-macos-arm64.tar.gz"
-    sha256 "TODO_SHA256_FROM_neomusic-macos-arm64.tar.gz.sha256"
+    sha256 "b135809e7329985a56a77321804357c44efd04e2f54a61dbf67121a558526dd6"
   end
 
   on_linux do
@@ -30,14 +23,14 @@ class Neomusic < Formula
     depends_on "gmp"
 
     on_intel do
-      # linux_glibc TODO
+      # linux_glibc 2.34
       url "https://github.com/hyperswine/neomusic/releases/download/v1.0.0.0/neomusic-linux-x86_64.tar.gz"
-      sha256 "TODO_SHA256_FROM_neomusic-linux-x86_64.tar.gz.sha256"
+      sha256 "5d8f169d06e7c6ccfe9f0cb3a94f4cea1779c739b41247d892543ca460206583"
     end
     on_arm do
-      # linux_glibc TODO
+      # linux_glibc 2.34
       url "https://github.com/hyperswine/neomusic/releases/download/v1.0.0.0/neomusic-linux-arm64.tar.gz"
-      sha256 "TODO_SHA256_FROM_neomusic-linux-arm64.tar.gz.sha256"
+      sha256 "196f6f3a343e55c191103e3f3c5a1986ab89fdfc1bc3b3815eae654f0ce01f61"
     end
   end
 
@@ -67,6 +60,7 @@ class Neomusic < Formula
 
       'brew uninstall neomusic' leaves the sample directory in place.
       Remove it first with:  neomusic samples clean
+      Linux x86-64 and ARM64 require glibc 2.34 or later.
     EOS
   end
 
