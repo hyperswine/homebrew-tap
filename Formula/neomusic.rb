@@ -45,7 +45,6 @@ class Neomusic < Formula
 
   def caveats
     <<~EOS
-      # Homebrew has opt_pkgshare but no opt_doc; this is the stable doc path.
       Examples: #{opt_pkgshare}/examples/neomusic    Reference: #{opt_prefix}/share/doc/neomusic/docs/REFERENCE.md
 
       Recorded instruments (piano, strings, guitars, bass, drums; about 5 GB)
