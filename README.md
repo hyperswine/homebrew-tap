@@ -20,6 +20,8 @@ both release binaries require glibc 2.43 or later.
 
 Use `brew upgrade hyperswine/tap/infera hyperswine/tap/coscad` for updates.
 
+neomusic (music notation to audio, MIDI and sheets) installs the same way: `brew install hyperswine/tap/neomusic`. Recorded samples are fetched separately into `~/.local/share/neomusic/samples`; see `brew info neomusic`.
+
 ## FP-RISC and QOS: fprmeta and qosmeta
 
 FP-RISC toolchains and QOS Portable SDKs are installed by two small managers,
