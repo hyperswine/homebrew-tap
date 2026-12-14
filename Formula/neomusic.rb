@@ -45,7 +45,8 @@ class Neomusic < Formula
 
   def caveats
     <<~EOS
-      Examples: #{opt_pkgshare}/examples/neomusic    Reference: #{opt_doc}/docs/REFERENCE.md
+      # Homebrew has opt_pkgshare but no opt_doc; this is the stable doc path.
+      Examples: #{opt_pkgshare}/examples/neomusic    Reference: #{opt_prefix}/share/doc/neomusic/docs/REFERENCE.md
 
       Recorded instruments (piano, strings, guitars, bass, drums; about 5 GB)
       are not part of this formula. Fetch what you need with:
