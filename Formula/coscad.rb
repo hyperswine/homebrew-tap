@@ -4,9 +4,7 @@ class Coscad < Formula
   version "2.0.0.0"
   license "MIT"
 
-  # TODO(v2.0.0.0): the three sha256 values below are placeholders (all
-  # zeros), not checksums. Fill them in from the release's SHA256SUMS after
-  # the v2.0.0.0 release is published, then merge. Never guess them.
+  # The sha256 values below are copied from the published v2.0.0.0 SHA256SUMS.
 
   # The Linux binary links zlib (checked with ldd); macOS ships it.
   uses_from_macos "zlib"
@@ -16,7 +14,7 @@ class Coscad < Formula
     depends_on macos: :sequoia
 
     url "https://github.com/hyperswine/coscad/releases/download/v2.0.0.0/coscad-2.0.0.0-macos-arm64.tar.gz"
-    sha256 "0000000000000000000000000000000000000000000000000000000000000000" # TODO(v2.0.0.0)
+    sha256 "6beaaa507735f5954fa7bf0ea5dc15cfad129c25a8520c6c8fe2313e3bd96666"
   end
 
   on_linux do
@@ -25,16 +23,17 @@ class Coscad < Formula
     # dependency; see the caveats.
     depends_on "gmp"
 
-    # Both Linux binaries are built on Debian 12 and need glibc 2.36 or newer
-    # (release.yml fails the build if that floor rises; release.json records
-    # minimum_glibc).
+    # Both Linux binaries are built on Debian 12, and the published ones need
+    # glibc 2.34 or newer (objdump -T on both archives; release.json records
+    # minimum_glibc 2.34). Debian 12 (glibc 2.36) is the oldest system the
+    # release's install test runs them on.
     on_intel do
       url "https://github.com/hyperswine/coscad/releases/download/v2.0.0.0/coscad-2.0.0.0-linux-x86_64.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000" # TODO(v2.0.0.0)
+      sha256 "f271cdd6b6f8236544233463960eccd1ef09d263e0be0990e639195e0c25cdca"
     end
     on_arm do
       url "https://github.com/hyperswine/coscad/releases/download/v2.0.0.0/coscad-2.0.0.0-linux-arm64.tar.gz"
-      sha256 "0000000000000000000000000000000000000000000000000000000000000000" # TODO(v2.0.0.0)
+      sha256 "3e9f1d458ffe0d66be3ad8573c0e623a4c94f2903aa233a80c1aa6ac0a8e2be0"
     end
   end
 
