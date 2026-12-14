@@ -97,6 +97,7 @@ After the upstream release build and tests pass:
 ```sh
 python3 scripts/update-release.py infera v2.6.0
 python3 scripts/update-release.py coscad v1.6.0.0
+python3 scripts/update-release.py neomusic v1.0.0.0
 ```
 
 The updater uses the authenticated `gh` CLI to download every published

@@ -10,7 +10,7 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJECTS = {'infera': 'NeoProlog', 'coscad': 'coscad'}
+PROJECTS = {'infera': 'NeoProlog', 'coscad': 'coscad', 'neomusic': 'neomusic'}
 
 # (formula platform key, archive suffix, release.json system, release.json arch)
 PLATFORMS = (
@@ -61,6 +61,8 @@ def linux_block(assets):
 
 
 def formula(name, version, macos_url, macos_digest, linux_assets):
+    if name == 'neomusic':
+        return neomusic_formula(version, macos_url, macos_digest, linux_assets)
     uses = '  uses_from_macos "ncurses"\n' if name == 'infera' else '  uses_from_macos "zlib"\n'
     desc = ('Prolog-inspired logic language with sorts, tabling and CLP(Z)'
             if name == 'infera'
@@ -144,6 +146,46 @@ end
                     for symbol, _, _, glibc in linux_assets]
     return header + mid.rstrip() + '\n\n' + rest.replace('      LINUX_REQUIREMENTS\n',
                                        ''.join(f'      {line}\n' for line in requirements))
+
+
+def neomusic_formula(version, macos_url, macos_digest, linux_assets):
+    # neomusic's formula differs from infera's and coscad's: MIT, an ffmpeg
+    # dependency, and caveats about samples. Rather than regenerate it from a
+    # second copy of the text (which would drift from Formula/neomusic.rb),
+    # keep the committed formula and replace only what a release changes:
+    # the version, and each platform's url, sha256 and glibc comment.
+    text = (ROOT / 'Formula' / 'neomusic.rb').read_text()
+    text, n = re.subn(r'^  version "[^"]*"$', f'  version "{version}"', text, count=1, flags=re.M)
+    if n != 1:
+        raise SystemExit('Formula/neomusic.rb: no version line')
+
+    def replace_block(text, archive, url, digest, glibc):
+        # The url/sha256 pair for one archive, plus the glibc comment above it.
+        pattern = re.compile(
+            r'(?P<glibc>[ \t]*# linux_glibc [^\n]*\n)?'
+            r'(?P<indent>[ \t]*)url "[^"]*/' + re.escape(archive) + r'"\n'
+            r'[ \t]*sha256 "[^"]*"\n')
+        def sub(m):
+            g = f'{m.group("indent")}# linux_glibc {glibc}\n' if glibc and m.group('glibc') else (m.group('glibc') or '')
+            return f'{g}{m.group("indent")}url "{url}"\n{m.group("indent")}sha256 "{digest}"\n'
+        text, n = pattern.subn(sub, text, count=1)
+        if n != 1:
+            raise SystemExit(f'Formula/neomusic.rb: no url for {archive}')
+        return text
+
+    text = replace_block(text, 'neomusic-macos-arm64.tar.gz', macos_url, macos_digest, None)
+    floors = {}
+    for symbol, url, digest, glibc in linux_assets:
+        arch = 'x86_64' if symbol == 'intel' else 'arm64'
+        text = replace_block(text, f'neomusic-linux-{arch}.tar.gz', url, digest, glibc)
+        floors[arch] = glibc
+    if floors and len(set(floors.values())) == 1:
+        floor = next(iter(floors.values()))
+        text = re.sub(r'Linux x86-64 and ARM64 require glibc [0-9.]+ or later\.',
+                      f'Linux x86-64 and ARM64 require glibc {floor} or later.', text)
+    elif floors:
+        raise SystemExit('neomusic Linux archives need different glibc floors; split the caveat line by hand')
+    return text
 
 
 def verify_archive(archive: Path, name: str, version: str, filename: str,
