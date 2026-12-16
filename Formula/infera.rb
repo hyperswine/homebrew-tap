@@ -1,7 +1,7 @@
 class Infera < Formula
   desc "Prolog-inspired logic language with sorts, tabling and CLP(Z)"
   homepage "https://github.com/hyperswine/NeoProlog"
-  version "2.6.0"
+  version "2.7.0"
   license "GPL-3.0-only"
 
   uses_from_macos "ncurses"
@@ -10,8 +10,8 @@ class Infera < Formula
     depends_on arch: :arm64
     depends_on macos: :sequoia
 
-    url "https://github.com/hyperswine/NeoProlog/releases/download/v2.6.0/infera-macos-arm64.tar.gz"
-    sha256 "45137f1951eed7243d95adf0bee34442d7c0357596f6710083e8d79c1c3cb1f5"
+    url "https://github.com/hyperswine/NeoProlog/releases/download/v2.7.0/infera-macos-arm64.tar.gz"
+    sha256 "362c2b5700062710a33d036f7437d5fb0406eae8607d06eeaf230c854fc1fb79"
   end
 
   on_linux do
@@ -19,13 +19,13 @@ class Infera < Formula
 
     on_intel do
       # linux_glibc 2.43
-      url "https://github.com/hyperswine/NeoProlog/releases/download/v2.6.0/infera-linux-x86_64.tar.gz"
-      sha256 "06ad82a7042a0660b4aef3bd0faacb8f44306410453d1900b58f1a9906ab06cf"
+      url "https://github.com/hyperswine/NeoProlog/releases/download/v2.7.0/infera-linux-x86_64.tar.gz"
+      sha256 "e9301d1afba74ee92ce505c59bee4eff0119fe7eb8e2237291333661ae06c050"
     end
     on_arm do
       # linux_glibc 2.34
-      url "https://github.com/hyperswine/NeoProlog/releases/download/v2.6.0/infera-linux-arm64.tar.gz"
-      sha256 "78905b221cd7b2acb488fc89fbe7e992c19128be0f908594790c29bf262d1161"
+      url "https://github.com/hyperswine/NeoProlog/releases/download/v2.7.0/infera-linux-arm64.tar.gz"
+      sha256 "1fd4c699e92e75e3a2c5562202b0ae1ad866109d45c5037113cd13e19f46e651"
     end
   end
 
