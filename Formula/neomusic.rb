@@ -1,7 +1,7 @@
 class Neomusic < Formula
   desc "Algebraic music notation: .neomusic scores to audio, MIDI and sheets"
   homepage "https://hyperswine.github.io/neomusic/"
-  version "1.0.0.0"
+  version "1.0.1.0"
   license "MIT"
 
   # Every audio format except WAV goes through ffmpeg (.mp3, .flac, .ogg,
@@ -13,8 +13,8 @@ class Neomusic < Formula
     depends_on arch: :arm64
     depends_on macos: :sequoia
 
-    url "https://github.com/hyperswine/neomusic/releases/download/v1.0.0.0/neomusic-macos-arm64.tar.gz"
-    sha256 "b135809e7329985a56a77321804357c44efd04e2f54a61dbf67121a558526dd6"
+    url "https://github.com/hyperswine/neomusic/releases/download/v1.0.1.0/neomusic-macos-arm64.tar.gz"
+    sha256 "cfaa3ca50a2431b6fbc9fc968f1438d12b5d9d6f287605eafb841c4a13543274"
   end
 
   on_linux do
@@ -24,13 +24,13 @@ class Neomusic < Formula
 
     on_intel do
       # linux_glibc 2.34
-      url "https://github.com/hyperswine/neomusic/releases/download/v1.0.0.0/neomusic-linux-x86_64.tar.gz"
-      sha256 "5d8f169d06e7c6ccfe9f0cb3a94f4cea1779c739b41247d892543ca460206583"
+      url "https://github.com/hyperswine/neomusic/releases/download/v1.0.1.0/neomusic-linux-x86_64.tar.gz"
+      sha256 "99dd301dc6935ab1fb17f6e3d5f8ef71c0f3eb9ce977f74121fbde82f6bbba5a"
     end
     on_arm do
       # linux_glibc 2.34
-      url "https://github.com/hyperswine/neomusic/releases/download/v1.0.0.0/neomusic-linux-arm64.tar.gz"
-      sha256 "196f6f3a343e55c191103e3f3c5a1986ab89fdfc1bc3b3815eae654f0ce01f61"
+      url "https://github.com/hyperswine/neomusic/releases/download/v1.0.1.0/neomusic-linux-arm64.tar.gz"
+      sha256 "a72d91c18399b13888c6c5df8ebce068437939f57605f022e6072c91b0103ab5"
     end
   end
 
