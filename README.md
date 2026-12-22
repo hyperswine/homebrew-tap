@@ -20,6 +20,23 @@ both release binaries require glibc 2.43 or later.
 
 Use `brew upgrade hyperswine/tap/infera hyperswine/tap/coscad` for updates.
 
+### Infera 3.0 beta
+
+Install the beta alongside stable Infera. The beta is keg-only, so the
+plain `infera` command keeps its current meaning.
+
+```sh
+brew install hyperswine/tap/infera-beta
+beta="$(brew --prefix infera-beta)"
+"$beta/bin/infera" --version
+"$beta/bin/infera" query "$beta/share/infera-beta/examples/facts2.infera" 'facts.factorial 4 R'
+```
+
+The executable reports 3.0.0. See the [migration guide](https://github.com/hyperswine/infera/blob/v3.0.0-beta.1/CHANGELOG.md)
+before running the bundled converter on a copy of your project.
+
+### NeoMusic
+
 neomusic (music notation to audio, MIDI and sheets) installs the same way: `brew install hyperswine/tap/neomusic`. Recorded samples are fetched separately into `~/.local/share/neomusic/samples`; see `brew info neomusic`.
 
 ## FP-RISC and QOS: fprmeta and qosmeta
