@@ -1,7 +1,7 @@
 class Neomusic < Formula
   desc "Algebraic music notation: .neomusic scores to audio, MIDI and sheets"
   homepage "https://hyperswine.github.io/neomusic/"
-  version "1.0.3.0"
+  version "1.0.3.1"
   license "MIT"
 
   # Every audio format except WAV goes through ffmpeg (.mp3, .flac, .ogg,
@@ -13,8 +13,8 @@ class Neomusic < Formula
     depends_on arch: :arm64
     depends_on macos: :sequoia
 
-    url "https://github.com/hyperswine/neomusic/releases/download/v1.0.3.0/neomusic-macos-arm64.tar.gz"
-    sha256 "099a9ba07b3a316452366897091813964229d610d832eca7243b250290263094"
+    url "https://github.com/hyperswine/neomusic/releases/download/v1.0.3.1/neomusic-macos-arm64.tar.gz"
+    sha256 "aff11ae6b6247f97ae3e67a16d2bd170fafb29ee8af740eb6ec1e4cf51f37b3b"
   end
 
   on_linux do
@@ -24,13 +24,13 @@ class Neomusic < Formula
 
     on_intel do
       # linux_glibc 2.34
-      url "https://github.com/hyperswine/neomusic/releases/download/v1.0.3.0/neomusic-linux-x86_64.tar.gz"
-      sha256 "06818a8e1e7602cd7a1649880e2db9efc875dcb26c2659889376243e85f95fff"
+      url "https://github.com/hyperswine/neomusic/releases/download/v1.0.3.1/neomusic-linux-x86_64.tar.gz"
+      sha256 "c92128b5a3e5b84987733a939b122c3d7d277fb6f0aa0fff6c4c7c24e14485c8"
     end
     on_arm do
       # linux_glibc 2.34
-      url "https://github.com/hyperswine/neomusic/releases/download/v1.0.3.0/neomusic-linux-arm64.tar.gz"
-      sha256 "0795bdccdab1171a1c8bf6ac24182519219cd5c3cce987fb57f92293a96a1d5d"
+      url "https://github.com/hyperswine/neomusic/releases/download/v1.0.3.1/neomusic-linux-arm64.tar.gz"
+      sha256 "9dc1619f885e662918949a3d53cf6ddf437e28f61483670bf2c20f2fef97f8da"
     end
   end
 
@@ -56,6 +56,7 @@ class Neomusic < Formula
 
       Optional tools, not installed by this formula:
         python3    for 'neomusic samples fetch' (the rock kit also needs bsdtar or 7z)
+        SoulX-Singer    for sung words, with python3 (see 'Sung voices' in the reference)
         lilypond   for 'neomusic export staff --pdf'  (brew install lilypond)
 
       'brew uninstall neomusic' leaves the sample directory in place.
