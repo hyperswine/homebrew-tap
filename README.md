@@ -32,7 +32,7 @@ beta="$(brew --prefix infera-beta)"
 "$beta/bin/infera" query "$beta/share/infera-beta/examples/facts2.infera" 'facts.factorial 4 R'
 ```
 
-The executable reports 3.0.0. See the [migration guide](https://github.com/hyperswine/infera/blob/v3.0.0-beta.1/CHANGELOG.md)
+The executable reports 3.0.0. See the [migration guide](https://github.com/hyperswine/infera/blob/v3.0.0-beta.2/CHANGELOG.md)
 before running the bundled converter on a copy of your project.
 
 ### NeoMusic
