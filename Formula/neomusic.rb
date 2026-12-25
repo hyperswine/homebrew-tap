@@ -1,7 +1,7 @@
 class Neomusic < Formula
   desc "Algebraic music notation: .neomusic scores to audio, MIDI and sheets"
   homepage "https://hyperswine.github.io/neomusic/"
-  version "1.0.3.1"
+  version "1.0.4.0"
   license "MIT"
 
   # Every audio format except WAV goes through ffmpeg (.mp3, .flac, .ogg,
@@ -13,8 +13,8 @@ class Neomusic < Formula
     depends_on arch: :arm64
     depends_on macos: :sequoia
 
-    url "https://github.com/hyperswine/neomusic/releases/download/v1.0.3.1/neomusic-macos-arm64.tar.gz"
-    sha256 "aff11ae6b6247f97ae3e67a16d2bd170fafb29ee8af740eb6ec1e4cf51f37b3b"
+    url "https://github.com/hyperswine/neomusic/releases/download/v1.0.4.0/neomusic-macos-arm64.tar.gz"
+    sha256 "559882802b16f7c5942d267fb086f105843fb380df3ec7b3a03b6b0a916400bf"
   end
 
   on_linux do
@@ -24,13 +24,13 @@ class Neomusic < Formula
 
     on_intel do
       # linux_glibc 2.34
-      url "https://github.com/hyperswine/neomusic/releases/download/v1.0.3.1/neomusic-linux-x86_64.tar.gz"
-      sha256 "c92128b5a3e5b84987733a939b122c3d7d277fb6f0aa0fff6c4c7c24e14485c8"
+      url "https://github.com/hyperswine/neomusic/releases/download/v1.0.4.0/neomusic-linux-x86_64.tar.gz"
+      sha256 "b0c9f2f0812e291bd350196b8994acb15a84882c3c6970b93725fe90be90d7a0"
     end
     on_arm do
       # linux_glibc 2.34
-      url "https://github.com/hyperswine/neomusic/releases/download/v1.0.3.1/neomusic-linux-arm64.tar.gz"
-      sha256 "9dc1619f885e662918949a3d53cf6ddf437e28f61483670bf2c20f2fef97f8da"
+      url "https://github.com/hyperswine/neomusic/releases/download/v1.0.4.0/neomusic-linux-arm64.tar.gz"
+      sha256 "c6bc77f99e902113d020c5edd76a9168affff0176251c21e1205f0e9785661a2"
     end
   end
 
@@ -54,13 +54,17 @@ class Neomusic < Formula
       The default is ~/.local/share/neomusic/samples (or $XDG_DATA_HOME/neomusic/samples);
       set NEOMUSIC_SAMPLES to use other directories.
 
+      Sung words need the singer (SoulX-Singer, about 3 GB to download):
+        neomusic singer fetch
+        neomusic singer path      # where it goes
+
       Optional tools, not installed by this formula:
         python3    for 'neomusic samples fetch' (the rock kit also needs bsdtar or 7z)
-        SoulX-Singer    for sung words, with python3 (see 'Sung voices' in the reference)
+                   and for 'neomusic singer fetch'
         lilypond   for 'neomusic export staff --pdf'  (brew install lilypond)
 
-      'brew uninstall neomusic' leaves the sample directory in place.
-      Remove it first with:  neomusic samples clean
+      'brew uninstall neomusic' leaves the samples and the singer in place.
+      Remove them first with:  neomusic samples clean  and  neomusic singer clean
       Linux x86-64 and ARM64 require glibc 2.34 or later.
     EOS
   end
