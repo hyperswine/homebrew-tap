@@ -1,10 +1,10 @@
 class Coscad < Formula
   desc "CAD language with native geometry, assemblies and stress analysis"
   homepage "https://hyperswine.github.io/coscad"
-  version "2.1.0.0"
+  version "2.1.0.1"
   license "MIT"
 
-  # The sha256 values below are copied from the published v2.1.0.0 SHA256SUMS.
+  # The sha256 values below are copied from the published v2.1.0.1 SHA256SUMS.
 
   # The Linux binary links zlib (checked with ldd); macOS ships it.
   uses_from_macos "zlib"
@@ -13,8 +13,8 @@ class Coscad < Formula
     depends_on arch: :arm64
     depends_on macos: :sequoia
 
-    url "https://github.com/hyperswine/coscad/releases/download/v2.1.0.0/coscad-2.1.0.0-macos-arm64.tar.gz"
-    sha256 "c08d54506aa0e36211e377f8d4ce30ae94e50feffde38a9b4460a92985e91eb5"
+    url "https://github.com/hyperswine/coscad/releases/download/v2.1.0.1/coscad-2.1.0.1-macos-arm64.tar.gz"
+    sha256 "67504ac3103925feedf077bdabb06612e6588588aa90a5cb2481333bdb441044"
   end
 
   on_linux do
@@ -28,12 +28,12 @@ class Coscad < Formula
     # minimum_glibc 2.34). Debian 12 (glibc 2.36) is the oldest system the
     # release's install test runs them on.
     on_intel do
-      url "https://github.com/hyperswine/coscad/releases/download/v2.1.0.0/coscad-2.1.0.0-linux-x86_64.tar.gz"
-      sha256 "4f90cbcb84a1ef9876ce9aaf283ea2e0edc7f8b7af3db0d3d3a8c5b955fcd358"
+      url "https://github.com/hyperswine/coscad/releases/download/v2.1.0.1/coscad-2.1.0.1-linux-x86_64.tar.gz"
+      sha256 "dcc882a63793ad32c8773a45543b356825ff37a423181059e3df9b02b7c348a4"
     end
     on_arm do
-      url "https://github.com/hyperswine/coscad/releases/download/v2.1.0.0/coscad-2.1.0.0-linux-arm64.tar.gz"
-      sha256 "d5641f039f30125ea0b186ec66c01abc62fb4602713e1c8b06d6507a8bf0afac"
+      url "https://github.com/hyperswine/coscad/releases/download/v2.1.0.1/coscad-2.1.0.1-linux-arm64.tar.gz"
+      sha256 "ffc7ebfbad5bd0448cd3636eb8acd7d66887b558405dc47c12db0191dca71d48"
     end
   end
 
