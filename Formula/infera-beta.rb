@@ -1,7 +1,7 @@
 class InferaBeta < Formula
   desc "Logic programming language with tabling and integer, rational and Boolean constraints"
   homepage "https://github.com/hyperswine/infera"
-  version "3.0.0-beta.2"
+  version "3.0.0-beta.3"
   license "MIT"
   keg_only "the beta shares the infera command with stable Infera"
 
@@ -11,8 +11,8 @@ class InferaBeta < Formula
     depends_on arch: :arm64
     depends_on macos: :sequoia
 
-    url "https://github.com/hyperswine/infera/releases/download/v3.0.0-beta.2/infera-macos-arm64.tar.gz"
-    sha256 "096e269946204332a9212576762906a11f34763bf67420d8b689b53e0743f7bc"
+    url "https://github.com/hyperswine/infera/releases/download/v3.0.0-beta.3/infera-macos-arm64.tar.gz"
+    sha256 "85142d5926f2dc03efa92c80bbd35741ccf02a5bfd43d318601d08c11841e45d"
   end
 
   on_linux do
@@ -20,13 +20,13 @@ class InferaBeta < Formula
 
     on_intel do
       # linux_glibc 2.34
-      url "https://github.com/hyperswine/infera/releases/download/v3.0.0-beta.2/infera-linux-x86_64.tar.gz"
-      sha256 "00b56c3f11f8ab516ef389974f4ab40e73119b1f8a3a13bf22a9935026524239"
+      url "https://github.com/hyperswine/infera/releases/download/v3.0.0-beta.3/infera-linux-x86_64.tar.gz"
+      sha256 "43104c1071173bf77bc8b2310753f5c6fa4e21947e27d0755d27a12aa20e5c10"
     end
     on_arm do
       # linux_glibc 2.34
-      url "https://github.com/hyperswine/infera/releases/download/v3.0.0-beta.2/infera-linux-arm64.tar.gz"
-      sha256 "9c0b0fbf3cb9143f25bc187f20400471fdfab179a05ed1c3aa3567515c2ab6e2"
+      url "https://github.com/hyperswine/infera/releases/download/v3.0.0-beta.3/infera-linux-arm64.tar.gz"
+      sha256 "2856395f74d3459d74e7ed7a0530cc4974bafafcd949831f35507493c80220b1"
     end
   end
 
